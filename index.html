@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ai is a mirror</title>
+<meta name="claude:search" content="A silver disco ball of small mirror tiles rotating on a string against a flat green background, with a white star glint, in the style of a retro paper collage.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&display=swap">
+<style>body{margin:0;overflow:hidden;background:#d67f8e}canvas{touch-action:none;display:block;width:100vw;height:100vh}</style></head><body>
+<canvas id="c" role="img" aria-label="A rotating silver disco ball on a green background"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let W,H,R,cx,cy,grain;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+R=Math.min(W*.4,H*.3);cx=W/2;cy=H*.57;
+const g=document.createElement('canvas');g.width=g.height=160;const gx=g.getContext('2d');
+for(let i=0;i<5000;i++){gx.fillStyle=Math.random()<.5?'#0002':'#fff2';gx.fillRect(Math.random()*160,Math.random()*160,1,1)}
+grain=x.createPattern(g,'repeat')}
+size();addEventListener('resize',size);
+const ROWS=38,tiles=[],tilt=.2,ct=Math.cos(tilt),st=Math.sin(tilt);
+for(let r=0;r<ROWS;r++){const a=-Math.PI/2+r*Math.PI/ROWS,b=a+Math.PI/ROWS,
+n=Math.max(6,Math.round(2*ROWS*Math.cos((a+b)/2)));
+for(let i=0;i<n;i++)tiles.push({a,b,u:i*2*Math.PI/n,v:(i+1)*2*Math.PI/n,j:Math.random()-.5,k:Math.random()-.5})}
+function pt(lat,lon){const X=Math.cos(lat)*Math.sin(lon),Y=Math.sin(lat),Z=Math.cos(lat)*Math.cos(lon);
+return[X,Y*ct-Z*st,Y*st+Z*ct]}
+function shade(t,n){
+const nx=n[0]+t.j*.22,ny=n[1]+t.k*.22,nz=n[2];
+const rx=2*nz*nx,ry=2*nz*ny;
+let L=128+ry*55+55*Math.sin(rx*5+ry*3)*Math.sin(ry*6-rx*2)+t.j*60;
+if(ry>.15&&rx<.25)L+=110;
+if(ry<-.55)L-=30;
+return Math.max(25,Math.min(250,L*(.65+.35*n[2])))|0}
+function star(X,Y,s){x.save();x.translate(X,Y);x.rotate(-.12);x.fillStyle='#fff';x.beginPath();
+for(let i=0;i<16;i++){const a=i*Math.PI/8-Math.PI/2,r=i%2?s*.09:i%4?s*.38:s*(i%8?.75:1);
+x.lineTo(Math.cos(a)*r,Math.sin(a)*r)}
+x.fill();x.restore()}
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const P='AI IS A MIRROR',L=[...P].map(()=>({x:null,y:null}));
+let mx=null,my=null;
+const move=e=>{mx=e.clientX;my=e.clientY};
+addEventListener('pointermove',move);addEventListener('pointerdown',move);
+function phrase(ms){const fs=Math.max(26,Math.min(52,W*.065));
+x.font=fs+"px Shrikhand,cursive";x.lineJoin='round';x.textBaseline='middle';
+const tw=x.measureText(P).width;
+const bx=mx===null?cx-tw/2:Math.max(8,Math.min(W-tw-8,mx+18)),by=my===null?cy+R+fs*1.4:my+22;
+L.forEach((l,i)=>{const tx=bx+x.measureText(P.slice(0,i)).width,k=still?1:.25/(1+i*.14);
+if(l.x===null){l.x=tx;l.y=by}
+l.x+=(tx-l.x)*k;l.y+=(by-l.y)*k;
+l.d=l.y+(still?0:Math.sin((ms||0)/300-i*.55)*fs*.12)});
+for(const [n,col] of [[5,'#4f0a1c'],[4,'#7d0f2a'],[3,'#f4a7a0'],[2,'#c2183c'],[1,'#f9e6cf']]){x.fillStyle=col;
+L.forEach((l,i)=>x.fillText(P[i],l.x+n*fs*.055,l.d+n*fs*.065))}
+x.strokeStyle='#4f0a1c';x.lineWidth=fs*.08;x.fillStyle='#b80f36';
+L.forEach((l,i)=>{x.strokeText(P[i],l.x,l.d);x.fillText(P[i],l.x,l.d)})}
+if(still)addEventListener('pointermove',()=>requestAnimationFrame(draw));
+function draw(ms){const spin=still?0:ms/1000*.35;
+x.fillStyle='#d67f8e';x.fillRect(0,0,W,H);
+x.strokeStyle='#6e2f3d';x.lineWidth=2.5;x.beginPath();x.moveTo(cx,0);x.lineTo(cx,cy-R*.97);x.stroke();
+x.fillStyle='#4a4a48';x.beginPath();x.arc(cx,cy,R,0,7);x.fill();
+for(const t of tiles){
+const n=pt((t.a+t.b)/2,(t.u+t.v)/2+spin);if(n[2]<-.03)continue;
+const L=shade(t,n);x.fillStyle=`rgb(${L},${L},${Math.max(0,L-4)})`;x.beginPath();
+for(const [la,lo] of [[t.a,t.u],[t.a,t.v],[t.b,t.v],[t.b,t.u]]){const p=pt(la,lo+spin);x.lineTo(cx+p[0]*R,cy-p[1]*R)}
+x.closePath();x.fill();x.strokeStyle='#0006';x.lineWidth=.8;x.stroke()}
+star(cx-R*.7,cy-R*.68,R*.55*(still?1:.85+.15*Math.sin(ms/260)));
+x.fillStyle=grain;x.fillRect(0,0,W,H);
+phrase(ms);
+if(!still)requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+if(still)addEventListener('resize',()=>requestAnimationFrame(draw));
+</script></body></html>
